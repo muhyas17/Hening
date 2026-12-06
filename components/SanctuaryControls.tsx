@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   Grid2X2,
-  Menu,
   Moon,
   Palette,
   RotateCcw,
@@ -36,6 +35,7 @@ import type { SoundscapeMode } from '@/lib/ambient-audio';
 import type { SavedPalette } from '@/lib/storage';
 import type { SplashQuality, SymmetryMode } from '@/components/SplashCursor';
 import ColorPaletteEditor from '@/components/ColorPaletteEditor';
+import Dock, { type DockItemData } from '@/components/Dock';
 
 interface SanctuaryControlsProps {
   isMobile: boolean;
@@ -159,21 +159,96 @@ export default function SanctuaryControls({
     : 'bg-teal-400/20 text-teal-200 border border-teal-400/35';
 
   // ============================================================================
-  // MOBILE: Pure Fullscreen + Double-Tap Bottom Sheet + Subtle Corner Fallback
+  // MOBILE: Compact Safe-Area Floating Dock + Responsive Bottom Sheet
   // ============================================================================
   if (isMobile) {
+    if (zenMode) {
+      return (
+        <div
+          className="fixed right-4 z-40"
+          style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+          data-ui-control="true"
+        >
+          <button
+            type="button"
+            onClick={onToggleZenMode}
+            aria-label="Tampilkan Dock"
+            className={`flex items-center justify-center w-11 h-11 rounded-full border backdrop-blur-md transition-opacity duration-200 cursor-pointer ${surfaceClass} opacity-65 active:opacity-100`}
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+        </div>
+      );
+    }
+
+    const openMobileTab = (tab: 'colors' | 'fluid' | 'wellness' | 'actions') => {
+      setMobileTab(tab);
+      onSetMobileMenuOpen(true);
+    };
+
+    const mobileDockItems: DockItemData[] = [
+      {
+        icon: <Palette className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Warna & Preset',
+        active: mobileMenuOpen && mobileTab === 'colors',
+        onClick: () => openMobileTab('colors'),
+      },
+      {
+        icon: <SlidersHorizontal className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Fluida & Simetri',
+        active:
+          (mobileMenuOpen && mobileTab === 'fluid') ||
+          settings.symmetry !== 'off' ||
+          settings.paintMode ||
+          autoFlow,
+        onClick: () => openMobileTab('fluid'),
+      },
+      {
+        icon: <Wind className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Napas & Suara',
+        active:
+          (mobileMenuOpen && mobileTab === 'wellness') ||
+          breathingActive ||
+          soundMode !== 'off' ||
+          sessionRemainingSec !== null,
+        onClick: () => openMobileTab('wellness'),
+      },
+      {
+        icon: <Camera className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Simpan Gambar PNG',
+        onClick: onSaveSnapshot,
+      },
+      {
+        icon: <Eraser className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Bersihkan Kanvas',
+        onClick: onClearCanvas,
+      },
+      {
+        icon: <EyeOff className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+        label: 'Mode Fokus',
+        onClick: onToggleZenMode,
+      },
+    ];
+
     return (
       <>
         {!mobileMenuOpen && (
-          <div className="fixed bottom-4 right-4 z-30" data-ui-control="true">
-            <button
-              type="button"
-              onClick={() => onSetMobileMenuOpen(true)}
-              aria-label="Buka menu kontrol"
-              className={`flex items-center justify-center w-11 h-11 rounded-full border backdrop-blur-md transition-opacity duration-200 cursor-pointer ${surfaceClass} opacity-45 active:opacity-100`}
-            >
-              <Menu className="w-4 h-4" />
-            </button>
+          <div className="pointer-events-none fixed inset-0 z-30">
+            <Dock
+              items={mobileDockItems}
+              position="bottom"
+              theme={isLight ? 'light' : 'dark'}
+              baseItemSize={44}
+              magnification={48}
+              distance={140}
+              panelHeight={56}
+              gap={6}
+              roundness={0.5}
+              autoHide={false}
+              showLabels={false}
+              accentColor={isLight ? '#0f766e' : '#0d9488'}
+              badgeColor="#0d9488"
+            />
           </div>
         )}
 
@@ -199,10 +274,10 @@ export default function SanctuaryControls({
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
                 transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                className={`fixed bottom-0 inset-x-0 z-40 rounded-t-3xl border-t backdrop-blur-xl max-h-[76dvh] flex flex-col ${surfaceClass}`}
+                className={`fixed bottom-0 inset-x-0 z-40 mx-auto w-full max-w-lg rounded-t-3xl border-t sm:border-x backdrop-blur-xl max-h-[70dvh] flex flex-col overflow-hidden ${surfaceClass}`}
               >
                 {/* Grab Handle & Header */}
-                <div className="pt-2.5 pb-3 px-5 border-b border-current/10 shrink-0">
+                <div className="pt-2.5 pb-3 px-4 sm:px-5 border-b border-current/10 shrink-0">
                   <div
                     className={`w-10 h-1.5 rounded-full mx-auto mb-3 ${
                       isLight ? 'bg-stone-300' : 'bg-white/20'
@@ -213,9 +288,9 @@ export default function SanctuaryControls({
                     <button
                       type="button"
                       onClick={() => onSetMobileMenuOpen(false)}
-                      className={`flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-medium cursor-pointer ${subtleBtnClass}`}
+                      className={`flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer ${subtleBtnClass}`}
                     >
-                      <span>Layar Penuh</span>
+                      <span>Tutup</span>
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -238,7 +313,7 @@ export default function SanctuaryControls({
                         key={tab.id}
                         type="button"
                         onClick={() => setMobileTab(tab.id)}
-                        className={`min-h-[40px] px-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`min-h-[40px] px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
                           mobileTab === tab.id ? activeBtnClass : subtleBtnClass
                         }`}
                       >
@@ -249,7 +324,7 @@ export default function SanctuaryControls({
                 </div>
 
                 {/* Scrollable Body */}
-                <div className="flex-1 overflow-y-auto px-5 py-4 pb-7 space-y-5">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-5 pt-4 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] space-y-5">
                   {mobileTab === 'colors' && (
                     <>
                       <ColorPaletteEditor
@@ -545,17 +620,19 @@ export default function SanctuaryControls({
                         <button
                           type="button"
                           onClick={onToggleHaptics}
-                          className={`flex items-center justify-between w-full min-h-[44px] px-3.5 rounded-xl border text-xs font-medium cursor-pointer ${
+                          className={`flex items-center justify-between gap-2 w-full min-h-[44px] px-3.5 rounded-xl border text-xs font-medium cursor-pointer ${
                             hapticsEnabled
                               ? activeBtnClass
                               : `${borderClass} ${subtleBtnClass}`
                           }`}
                         >
-                          <span className="flex items-center gap-2">
-                            <Smartphone className="w-4 h-4" />
-                            Getaran Haptik Sentuhan
+                          <span className="flex items-center gap-2 min-w-0 text-left">
+                            <Smartphone className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Getaran Haptik Sentuhan</span>
                           </span>
-                          <span>{hapticsEnabled ? 'Aktif' : 'Mati'}</span>
+                          <span className="shrink-0">
+                            {hapticsEnabled ? 'Aktif' : 'Mati'}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -633,6 +710,152 @@ export default function SanctuaryControls({
     const idx = order.indexOf(settings.symmetry);
     return order[(idx + 1) % order.length];
   };
+
+  const symmetryBadge =
+    settings.symmetry === 'mirror-x'
+      ? '2×'
+      : settings.symmetry === 'quad'
+        ? '4×'
+        : settings.symmetry === 'mandala'
+          ? '8×'
+          : false;
+
+  const dockItems: DockItemData[] = [
+    {
+      icon: <Palette className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Warna & Preset',
+      active: desktopDrawerTab === 'colors',
+      onClick: () =>
+        setDesktopDrawerTab((t) => (t === 'colors' ? null : 'colors')),
+      menu: [
+        ...MOOD_PRESETS.map((preset) => ({
+          label: preset.name,
+          checked: activePresetId === preset.id,
+          icon: (
+            <span
+              className="w-2.5 h-2.5 rounded-full inline-block ring-1 ring-white/25"
+              style={{
+                background: `linear-gradient(135deg, ${preset.swatch[0]}, ${preset.swatch[1]})`,
+              }}
+            />
+          ),
+          onClick: () => onSelectPreset(preset.id),
+        })),
+        ...(savedPalettes.length > 0
+          ? [
+              { separator: true as const },
+              {
+                label: 'Favorit Tersimpan',
+                items: savedPalettes.map((fav) => ({
+                  label: fav.name,
+                  checked: activePresetId === fav.id,
+                  onClick: () => onSelectSavedPalette(fav),
+                })),
+              },
+            ]
+          : []),
+        { separator: true },
+        {
+          label: 'Warna Pelangi',
+          checked: settings.rainbow,
+          onClick: () => onUpdateSetting('rainbow', !settings.rainbow),
+        },
+        {
+          label: 'Buka Pemilih 3 Warna...',
+          onClick: () => setDesktopDrawerTab('colors'),
+        },
+      ],
+    },
+    {
+      icon: <Grid2X2 className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label:
+        settings.symmetry === 'off'
+          ? 'Simetri Cermin'
+          : `Simetri (${SYMMETRY_OPTIONS.find((s) => s.id === settings.symmetry)?.label})`,
+      active: settings.symmetry !== 'off',
+      badge: symmetryBadge,
+      onClick: () => onUpdateSetting('symmetry', nextSymmetry()),
+      menu: SYMMETRY_OPTIONS.map((opt) => ({
+        label: opt.label,
+        checked: settings.symmetry === opt.id,
+        onClick: () => onUpdateSetting('symmetry', opt.id),
+      })),
+    },
+    {
+      icon: <Brush className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Mode Lukis',
+      active: settings.paintMode,
+      onClick: () => onUpdateSetting('paintMode', !settings.paintMode),
+    },
+    {
+      icon: <Waves className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Aliran Otomatis',
+      active: autoFlow,
+      onClick: onToggleAutoFlow,
+    },
+    {
+      icon: <Sparkles className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Percikan Warna',
+      onClick: onTriggerBurst,
+    },
+    { separator: true },
+    {
+      icon: isLight ? (
+        <Moon className="w-[1em] h-[1em]" strokeWidth={1.85} />
+      ) : (
+        <Sun className="w-[1em] h-[1em]" strokeWidth={1.85} />
+      ),
+      label: isLight ? 'Latar Malam Gelap' : 'Latar Kertas Terang',
+      onClick: () => onUpdateSetting('theme', isLight ? 'dark' : 'light'),
+    },
+    {
+      icon: <Camera className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Simpan Gambar PNG (Ctrl+S)',
+      onClick: onSaveSnapshot,
+    },
+    {
+      icon: <Eraser className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Bersihkan Kanvas',
+      onClick: onClearCanvas,
+    },
+    {
+      icon: <SlidersHorizontal className="w-[1em] h-[1em]" strokeWidth={1.85} />,
+      label: 'Atur Fluida',
+      active: desktopDrawerTab === 'physics',
+      onClick: () =>
+        setDesktopDrawerTab((t) => (t === 'physics' ? null : 'physics')),
+      menu: [
+        {
+          label: 'Kualitas Simulasi',
+          items: QUALITY_OPTIONS.map((q) => ({
+            label: q.label,
+            checked: settings.quality === q.id,
+            onClick: () => onUpdateSetting('quality', q.id),
+          })),
+        },
+        {
+          label: 'Percikan Klik',
+          checked: settings.clickSplash,
+          onClick: () => onUpdateSetting('clickSplash', !settings.clickSplash),
+        },
+        { separator: true },
+        {
+          label: 'Simpan Gambar PNG',
+          shortcut: 'Ctrl+S',
+          onClick: onSaveSnapshot,
+        },
+        {
+          label: 'Reset Setelan Fluida',
+          onClick: onResetSettings,
+        },
+        {
+          label: 'Mode Fokus',
+          shortcut: 'Z',
+          onClick: onToggleZenMode,
+        },
+      ],
+    },
+  ];
 
   return (
     <>
@@ -882,7 +1105,7 @@ export default function SanctuaryControls({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed bottom-20 right-6 z-30 w-96 max-h-[68dvh] overflow-y-auto rounded-2xl border backdrop-blur-xl p-4 ${surfaceClass}`}
+            className={`fixed bottom-24 right-6 z-30 w-96 max-h-[66dvh] overflow-y-auto rounded-2xl border backdrop-blur-xl p-4 ${surfaceClass}`}
           >
             <div className={`flex items-center justify-between pb-3 mb-3 border-b ${borderClass}`}>
               <div
@@ -1098,150 +1321,23 @@ export default function SanctuaryControls({
         )}
       </AnimatePresence>
 
-      {/* Bottom Compact Desktop Dock */}
-      <nav
-        aria-label="Kontrol kanvas fluida"
-        className="pointer-events-none fixed bottom-4 inset-x-0 z-30 flex justify-center px-6"
-      >
-        <div
-          data-ui-control="true"
-          className={`pointer-events-auto flex items-center gap-1.5 px-2.5 py-2 rounded-2xl border backdrop-blur-xl max-w-full overflow-x-auto ${surfaceClass}`}
-        >
-          {/* Preset Swatches */}
-          <div className="flex items-center gap-1 pr-2 border-r border-current/10 shrink-0">
-            {MOOD_PRESETS.map((preset) => {
-              const active = activePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => onSelectPreset(preset.id)}
-                  title={`${preset.name} — ${preset.subtitle}`}
-                  className={`flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-                    active ? activeBtnClass : subtleBtnClass
-                  }`}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full shrink-0 ring-1 ring-white/25"
-                    style={{
-                      background: `linear-gradient(135deg, ${preset.swatch[0]}, ${preset.swatch[1]})`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <span className="hidden xl:inline">{preset.name}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setDesktopDrawerTab((t) => (t === 'colors' ? null : 'colors'))
-            }
-            title="Pilih 3 warna kustom & palet favorit"
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-              desktopDrawerTab === 'colors' ? activeBtnClass : subtleBtnClass
-            }`}
-          >
-            <Palette className="w-4 h-4 shrink-0" />
-            <span>Warna</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onUpdateSetting('symmetry', nextSymmetry())}
-            title="Ubah mode simetri cermin"
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-              settings.symmetry !== 'off' ? activeBtnClass : subtleBtnClass
-            }`}
-          >
-            <Grid2X2 className="w-4 h-4 shrink-0" />
-            <span>
-              {SYMMETRY_OPTIONS.find((s) => s.id === settings.symmetry)?.label ??
-                'Simetri'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onUpdateSetting('paintMode', !settings.paintMode)}
-            title="Mode lukis lembut agar warna bertahan lama"
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-              settings.paintMode ? activeBtnClass : subtleBtnClass
-            }`}
-          >
-            <Brush className="w-4 h-4 shrink-0" />
-            <span>Lukis</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleAutoFlow}
-            title="Aliran warna otomatis"
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-              autoFlow ? activeBtnClass : subtleBtnClass
-            }`}
-          >
-            <Waves className="w-4 h-4 shrink-0" />
-            <span>Mengalir</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onTriggerBurst}
-            title="Buat percikan warna (Spasi)"
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${subtleBtnClass}`}
-          >
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Percik</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onUpdateSetting('theme', isLight ? 'dark' : 'light')}
-            title={isLight ? 'Ubah ke latar gelap' : 'Ubah ke latar terang'}
-            aria-label={isLight ? 'Ubah ke latar gelap' : 'Ubah ke latar terang'}
-            className={`flex items-center justify-center min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${subtleBtnClass}`}
-          >
-            {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={onSaveSnapshot}
-            title="Simpan gambar kanvas (PNG)"
-            aria-label="Simpan gambar kanvas"
-            className={`flex items-center justify-center min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${subtleBtnClass}`}
-          >
-            <Camera className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onClearCanvas}
-            title="Bersihkan kanvas (C)"
-            aria-label="Bersihkan kanvas"
-            className={`flex items-center justify-center min-h-[38px] min-w-[38px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${subtleBtnClass}`}
-          >
-            <Eraser className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setDesktopDrawerTab((t) => (t === 'physics' ? null : 'physics'))
-            }
-            aria-expanded={desktopDrawerTab === 'physics'}
-            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-teal-400 ${
-              desktopDrawerTab === 'physics' ? activeBtnClass : subtleBtnClass
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span>Atur</span>
-          </button>
-        </div>
-      </nav>
+      {/* Bottom Desktop macOS-Style Spring Dock */}
+      <div className="pointer-events-none fixed inset-0 z-30">
+        <Dock
+          items={dockItems}
+          position="bottom"
+          theme={isLight ? 'light' : 'dark'}
+          baseItemSize={48}
+          magnification={66}
+          distance={190}
+          panelHeight={64}
+          gap={8}
+          roundness={0.52}
+          autoHide={false}
+          accentColor={isLight ? '#0f766e' : '#0d9488'}
+          badgeColor="#0d9488"
+        />
+      </div>
     </>
   );
 }

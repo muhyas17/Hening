@@ -1192,10 +1192,6 @@ const SplashCursor = forwardRef<SplashCursorHandle, SplashCursorProps>(
       let last = 0;
       let lastActivity = performance.now();
       let interactedOnce = false;
-      let lastTapTime = 0;
-      let lastTapX = 0;
-      let lastTapY = 0;
-      let singleTapTimer = 0;
 
       const markInteract = () => {
         if (!interactedOnce) {
@@ -1441,27 +1437,9 @@ const SplashCursor = forwardRef<SplashCursorHandle, SplashCursorProps>(
 
           if (!meta) return;
           const duration = now - meta.startTime;
-          const isTap = meta.movedDistance < 12 && duration < 240;
-          if (!isTap) return;
-
-          const distFromLast = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
-          const isDoubleTap = now - lastTapTime < 280 && distFromLast < 42;
-
-          if (isDoubleTap) {
-            window.clearTimeout(singleTapTimer);
-            lastTapTime = 0;
-            markInteract();
-            callbacksRef.current.onDoubleTap?.();
-          } else {
-            lastTapTime = now;
-            lastTapX = touch.clientX;
-            lastTapY = touch.clientY;
-            const cx = touch.clientX;
-            const cy = touch.clientY;
-            window.clearTimeout(singleTapTimer);
-            singleTapTimer = window.setTimeout(() => {
-              press(cx, cy);
-            }, 210);
+          const isTap = meta.movedDistance < 14 && duration < 260;
+          if (isTap) {
+            press(touch.clientX, touch.clientY);
           }
         });
       };
@@ -1493,7 +1471,6 @@ const SplashCursor = forwardRef<SplashCursorHandle, SplashCursorProps>(
       const dispose = () => {
         if (disposed) return;
         disposed = true;
-        window.clearTimeout(singleTapTimer);
         actionsRef.current = null;
         cancelAnimationFrame(raf);
         window.removeEventListener('pointermove', onPointerMove);

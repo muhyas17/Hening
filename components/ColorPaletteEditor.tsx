@@ -96,14 +96,14 @@ export default function ColorPaletteEditor({
 
       {/* 3 Custom Free Color Pickers */}
       <div className={`pt-3.5 border-t ${borderClass}`}>
-        <div className="flex items-center justify-between mb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <span className={`text-xs font-medium ${mutedText}`}>
             3 Warna Kustom Bebas
           </span>
           <button
             type="button"
             onClick={onToggleRainbow}
-            className={`flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               settings.rainbow ? activeBtn : subtleBtn
             }`}
           >
@@ -112,13 +112,13 @@ export default function ColorPaletteEditor({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
           {([0, 1, 2] as const).map((idx) => {
             const hex = settings.colors[idx];
             return (
               <label
                 key={idx}
-                className={`flex flex-col items-center gap-1.5 p-2 rounded-xl border cursor-pointer transition-colors ${subtleBtn} ${
+                className={`min-w-0 flex flex-col items-center gap-1.5 p-1.5 sm:p-2 rounded-xl border cursor-pointer transition-colors ${subtleBtn} ${
                   settings.rainbow ? 'opacity-55' : ''
                 }`}
               >
@@ -129,7 +129,7 @@ export default function ColorPaletteEditor({
                   aria-label={`Pilih warna kustom ${idx + 1}`}
                   className="w-full h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
                 />
-                <span className="font-mono text-[11px] uppercase tabular-nums">
+                <span className="font-mono text-[10px] sm:text-[11px] uppercase tabular-nums truncate max-w-full">
                   {hex}
                 </span>
               </label>
@@ -138,7 +138,7 @@ export default function ColorPaletteEditor({
         </div>
 
         {/* Save current 3-color palette locally */}
-        <form onSubmit={handleSave} className="mt-3 flex items-center gap-2">
+        <form onSubmit={handleSave} className="mt-3 flex items-center gap-2 min-w-0">
           <input
             type="text"
             value={paletteName}
@@ -153,7 +153,7 @@ export default function ColorPaletteEditor({
           />
           <button
             type="submit"
-            className={`flex items-center gap-1.5 min-h-[42px] px-3 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-1.5 min-h-[42px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isLight
                 ? 'bg-stone-900 text-white hover:bg-stone-800'
                 : 'bg-teal-500 text-slate-950 hover:bg-teal-400'

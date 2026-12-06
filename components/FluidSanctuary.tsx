@@ -227,7 +227,7 @@ export default function FluidSanctuary() {
     link.download = `hening-fluida-${Date.now()}.png`;
     link.href = dataUrl;
     link.click();
-    showToast('Gambar kanvas tersimpan');
+    showToast('Screenshot kanvas tersimpan');
   }, [backgroundColor, showToast]);
 
   const handleChangeSoundMode = useCallback((mode: SoundscapeMode) => {
@@ -301,21 +301,23 @@ export default function FluidSanctuary() {
   }, [soundMode]);
 
   const handleDoubleTap = useCallback(() => {
-    if (isMobile) {
-      setMobileMenuOpen((prev) => !prev);
-      triggerHaptic('splash', hapticsEnabled);
-    } else {
+    if (!isMobile) {
       setZenMode((prev) => !prev);
     }
-  }, [isMobile, hapticsEnabled]);
+  }, [isMobile]);
 
   const handleUnsupported = useCallback(() => {
     setWebglSupported(false);
   }, []);
 
-  // Keyboard shortcuts on desktop: Space (burst), C (clear), Z (zen mode)
+  // Keyboard shortcuts: Ctrl/Cmd+S (screenshot), Space (burst), C (clear), Z (zen mode)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleSaveSnapshot();
+        return;
+      }
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -333,7 +335,7 @@ export default function FluidSanctuary() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleClearCanvas, handleTriggerBurst]);
+  }, [handleClearCanvas, handleSaveSnapshot, handleTriggerBurst]);
 
   return (
     <main
@@ -426,8 +428,8 @@ export default function FluidSanctuary() {
               }`}
             >
               {isMobile
-                ? 'Ketuk 2× di layar untuk membuka menu · Tarik napas perlahan'
-                : 'Klik di mana saja untuk percikan warna · Ketuk 2× untuk layar penuh'}
+                ? 'Ketuk untuk percikan warna · Atur lewat dock di bawah'
+                : 'Klik untuk percikan warna · Ctrl+S simpan gambar · Ketuk 2× layar penuh'}
             </p>
           </motion.div>
         )}
@@ -489,7 +491,7 @@ export default function FluidSanctuary() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.2 }}
-            className={`pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border text-xs font-medium backdrop-blur-md whitespace-nowrap ${
+            className={`pointer-events-none fixed top-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] sm:top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border text-xs font-medium backdrop-blur-md whitespace-nowrap ${
               isLight
                 ? 'bg-white/90 border-stone-900/10 text-stone-900 shadow-md'
                 : 'bg-[#0B0F17]/85 border-white/10 text-slate-100 shadow-lg'

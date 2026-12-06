@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
@@ -15,6 +15,12 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-mono',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   title: 'Hening — Ruang Fluida Penenang Stres',
@@ -45,7 +51,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body
-        className="font-sans antialiased selection:bg-teal-400/20 selection:text-teal-200 overflow-hidden"
+        className="font-sans antialiased selection:bg-teal-400/20 selection:text-teal-200 overflow-hidden overscroll-none"
         suppressHydrationWarning
       >
         {children}
