@@ -26,3 +26,11 @@ Buka [http://localhost:3000](http://localhost:3000) di peramban.
 npm run build
 npm run start
 ```
+
+## Deploy ke GitHub Pages
+
+1. Unggah seluruh proyek ini ke branch `main` di repositori GitHub milikmu.
+2. Buka tab **Settings → Pages** di repositori GitHub.
+3. Pada bagian **Build and deployment → Source**, ubah dari *Deploy from a branch* menjadi **GitHub Actions**.
+4. Setiap kali kamu *push* ke branch `main`, GitHub Actions akan otomatis membangun dan menerbitkan aplikasi ke alamat `https://username.github.io/nama-repo/`.
+
