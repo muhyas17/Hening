@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Brush,
@@ -28,6 +28,7 @@ import {
   MOOD_PRESETS,
   SESSION_DURATIONS,
   type BreathingPattern,
+  type ColorMode,
   type FluidSettings,
   type SessionDurationMinutes,
 } from '@/lib/fluid-presets';
@@ -36,6 +37,7 @@ import type { SavedPalette } from '@/lib/storage';
 import type { SplashQuality, SymmetryMode } from '@/components/SplashCursor';
 import ColorPaletteEditor from '@/components/ColorPaletteEditor';
 import Dock, { type DockItemData } from '@/components/Dock';
+import HeningLogo from '@/components/HeningLogo';
 
 interface SanctuaryControlsProps {
   isMobile: boolean;
@@ -56,6 +58,7 @@ interface SanctuaryControlsProps {
   onSelectPreset: (presetId: string) => void;
   onUpdateSetting: <K extends keyof FluidSettings>(key: K, value: FluidSettings[K]) => void;
   onUpdateColor: (index: 0 | 1 | 2, hex: string) => void;
+  onChangeColorMode: (mode: ColorMode) => void;
   onSaveCustomPalette: (name: string) => void;
   onSelectSavedPalette: (palette: SavedPalette) => void;
   onDeleteSavedPalette: (id: string) => void;
@@ -115,6 +118,7 @@ export default function SanctuaryControls({
   onSelectPreset,
   onUpdateSetting,
   onUpdateColor,
+  onChangeColorMode,
   onSaveCustomPalette,
   onSelectSavedPalette,
   onDeleteSavedPalette,
@@ -140,6 +144,21 @@ export default function SanctuaryControls({
   );
   const [soundMenuOpen, setSoundMenuOpen] = useState(false);
   const [breathMenuOpen, setBreathMenuOpen] = useState(false);
+
+  // Close desktop header popovers when clicking anywhere outside them (e.g. canvas or dock)
+  useEffect(() => {
+    if (!soundMenuOpen && !breathMenuOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-popover-root]')) {
+        return;
+      }
+      setSoundMenuOpen(false);
+      setBreathMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [soundMenuOpen, breathMenuOpen]);
 
   const isLight = settings.theme === 'light';
 
@@ -233,23 +252,33 @@ export default function SanctuaryControls({
     return (
       <>
         {!mobileMenuOpen && (
-          <div className="pointer-events-none fixed inset-0 z-30">
-            <Dock
-              items={mobileDockItems}
-              position="bottom"
-              theme={isLight ? 'light' : 'dark'}
-              baseItemSize={44}
-              magnification={48}
-              distance={140}
-              panelHeight={56}
-              gap={6}
-              roundness={0.5}
-              autoHide={false}
-              showLabels={false}
-              accentColor={isLight ? '#0f766e' : '#0d9488'}
-              badgeColor="#0d9488"
-            />
-          </div>
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed left-4 z-20 opacity-75"
+              style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+            >
+              <HeningLogo isLight={isLight} size="sm" showWordmark={false} />
+            </div>
+
+            <div className="pointer-events-none fixed inset-0 z-30">
+              <Dock
+                items={mobileDockItems}
+                position="bottom"
+                theme={isLight ? 'light' : 'dark'}
+                baseItemSize={44}
+                magnification={48}
+                distance={140}
+                panelHeight={56}
+                gap={6}
+                roundness={0.5}
+                autoHide={false}
+                showLabels={false}
+                accentColor={isLight ? '#0f766e' : '#0d9488'}
+                badgeColor="#0d9488"
+              />
+            </div>
+          </>
         )}
 
         <AnimatePresence>
@@ -284,7 +313,7 @@ export default function SanctuaryControls({
                     }`}
                   />
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-base font-semibold tracking-tight">Hening</span>
+                    <HeningLogo isLight={isLight} size="sm" />
                     <button
                       type="button"
                       onClick={() => onSetMobileMenuOpen(false)}
@@ -324,7 +353,7 @@ export default function SanctuaryControls({
                 </div>
 
                 {/* Scrollable Body */}
-                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-5 pt-4 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] space-y-5">
+                <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain calm-scroll px-4 sm:px-5 pt-4 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] space-y-5">
                   {mobileTab === 'colors' && (
                     <>
                       <ColorPaletteEditor
@@ -334,9 +363,7 @@ export default function SanctuaryControls({
                         isLight={isLight}
                         onSelectPreset={onSelectPreset}
                         onUpdateColor={onUpdateColor}
-                        onToggleRainbow={() =>
-                          onUpdateSetting('rainbow', !settings.rainbow)
-                        }
+                        onChangeColorMode={onChangeColorMode}
                         onSaveCustomPalette={onSaveCustomPalette}
                         onSelectSavedPalette={onSelectSavedPalette}
                         onDeleteSavedPalette={onDeleteSavedPalette}
@@ -756,12 +783,23 @@ export default function SanctuaryControls({
           : []),
         { separator: true },
         {
-          label: 'Warna Pelangi',
-          checked: settings.rainbow,
-          onClick: () => onUpdateSetting('rainbow', !settings.rainbow),
+          label: '1 Warna Utama',
+          checked: settings.colorMode === 'single',
+          onClick: () => onChangeColorMode('single'),
         },
         {
-          label: 'Buka Pemilih 3 Warna...',
+          label: '3 Warna Campur',
+          checked: settings.colorMode === 'multi',
+          onClick: () => onChangeColorMode('multi'),
+        },
+        {
+          label: 'Warna Pelangi',
+          checked: settings.colorMode === 'rainbow',
+          onClick: () => onChangeColorMode('rainbow'),
+        },
+        { separator: true },
+        {
+          label: 'Buka Pemilih Warna...',
           onClick: () => setDesktopDrawerTab('colors'),
         },
       ],
@@ -862,18 +900,12 @@ export default function SanctuaryControls({
       {/* Top Minimal Header */}
       <header className="pointer-events-none fixed top-0 inset-x-0 z-30 flex items-center justify-between gap-4 px-6 py-4">
         <div data-ui-control="true" className="pointer-events-auto flex items-center">
-          <span
-            className={`text-xl font-semibold tracking-tight whitespace-nowrap shrink-0 select-none ${
-              isLight ? 'text-stone-900' : 'text-white/95'
-            }`}
-          >
-            Hening
-          </span>
+          <HeningLogo isLight={isLight} size="md" />
         </div>
 
         <div data-ui-control="true" className="pointer-events-auto flex items-center gap-2">
           {/* Soundscape Popover */}
-          <div className="relative">
+          <div className="relative" data-popover-root="true">
             <button
               type="button"
               onClick={() => {
@@ -901,7 +933,7 @@ export default function SanctuaryControls({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className={`absolute right-0 mt-2 w-64 rounded-2xl border backdrop-blur-xl p-3 ${surfaceClass}`}
+                  className={`absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto calm-scroll rounded-2xl border backdrop-blur-xl p-3 ${surfaceClass}`}
                 >
                   <div className="flex items-center justify-between mb-2 px-1">
                     <span className="text-xs font-semibold">Suara Latar</span>
@@ -958,7 +990,7 @@ export default function SanctuaryControls({
           </div>
 
           {/* Breathing & Session Timer Popover */}
-          <div className="relative">
+          <div className="relative" data-popover-root="true">
             <button
               type="button"
               onClick={() => {
@@ -986,7 +1018,7 @@ export default function SanctuaryControls({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className={`absolute right-0 mt-2 w-76 rounded-2xl border backdrop-blur-xl p-3.5 space-y-3 ${surfaceClass}`}
+                  className={`absolute right-0 mt-2 w-76 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto calm-scroll rounded-2xl border backdrop-blur-xl p-3.5 space-y-3 ${surfaceClass}`}
                 >
                   <div className="flex items-center justify-between px-1">
                     <span className="text-xs font-semibold">Napas & Timer Sesi</span>
@@ -1105,9 +1137,9 @@ export default function SanctuaryControls({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed bottom-24 right-6 z-30 w-96 max-h-[66dvh] overflow-y-auto rounded-2xl border backdrop-blur-xl p-4 ${surfaceClass}`}
+            className={`fixed bottom-24 right-6 z-30 w-96 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-11.5rem)] flex flex-col overflow-hidden rounded-2xl border backdrop-blur-xl ${surfaceClass}`}
           >
-            <div className={`flex items-center justify-between pb-3 mb-3 border-b ${borderClass}`}>
+            <div className={`flex items-center justify-between px-4 pt-4 pb-3 border-b shrink-0 ${borderClass}`}>
               <div
                 className={`flex items-center gap-1 p-1 rounded-xl ${
                   isLight ? 'bg-stone-900/5' : 'bg-white/5'
@@ -1116,7 +1148,7 @@ export default function SanctuaryControls({
                 <button
                   type="button"
                   onClick={() => setDesktopDrawerTab('colors')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                     desktopDrawerTab === 'colors' ? activeBtnClass : subtleBtnClass
                   }`}
                 >
@@ -1125,7 +1157,7 @@ export default function SanctuaryControls({
                 <button
                   type="button"
                   onClick={() => setDesktopDrawerTab('physics')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                     desktopDrawerTab === 'physics' ? activeBtnClass : subtleBtnClass
                   }`}
                 >
@@ -1153,20 +1185,21 @@ export default function SanctuaryControls({
               </div>
             </div>
 
-            {desktopDrawerTab === 'colors' ? (
-              <ColorPaletteEditor
-                settings={settings}
-                activePresetId={activePresetId}
-                savedPalettes={savedPalettes}
-                isLight={isLight}
-                onSelectPreset={onSelectPreset}
-                onUpdateColor={onUpdateColor}
-                onToggleRainbow={() => onUpdateSetting('rainbow', !settings.rainbow)}
-                onSaveCustomPalette={onSaveCustomPalette}
-                onSelectSavedPalette={onSelectSavedPalette}
-                onDeleteSavedPalette={onDeleteSavedPalette}
-              />
-            ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden calm-scroll p-4">
+              {desktopDrawerTab === 'colors' ? (
+                <ColorPaletteEditor
+                  settings={settings}
+                  activePresetId={activePresetId}
+                  savedPalettes={savedPalettes}
+                  isLight={isLight}
+                  onSelectPreset={onSelectPreset}
+                  onUpdateColor={onUpdateColor}
+                  onChangeColorMode={onChangeColorMode}
+                  onSaveCustomPalette={onSaveCustomPalette}
+                  onSelectSavedPalette={onSelectSavedPalette}
+                  onDeleteSavedPalette={onDeleteSavedPalette}
+                />
+              ) : (
               <div className="space-y-4">
                 <div>
                   <span className={`block text-xs font-medium mb-2 ${mutedTextClass}`}>
@@ -1317,6 +1350,7 @@ export default function SanctuaryControls({
                 </div>
               </div>
             )}
+            </div>
           </motion.aside>
         )}
       </AnimatePresence>

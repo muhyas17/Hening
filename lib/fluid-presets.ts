@@ -4,8 +4,11 @@ import type {
   SymmetryMode,
 } from '@/components/SplashCursor';
 
+export type ColorMode = 'single' | 'multi' | 'rainbow';
+
 export interface FluidSettings {
   colors: [string, string, string];
+  colorMode: ColorMode;
   rainbow: boolean;
   colorSpeed: number;
   intensity: number;
@@ -40,6 +43,7 @@ export const MOOD_PRESETS: MoodPreset[] = [
     swatch: ['#4f8cff', '#2dd4bf', '#a78bfa'],
     settings: {
       colors: ['#4f8cff', '#2dd4bf', '#a78bfa'],
+      colorMode: 'multi',
       rainbow: false,
       colorSpeed: 0.45,
       intensity: 0.72,
@@ -64,6 +68,7 @@ export const MOOD_PRESETS: MoodPreset[] = [
     swatch: ['#f59e0b', '#fb7185', '#fde68a'],
     settings: {
       colors: ['#f59e0b', '#fb7185', '#fde68a'],
+      colorMode: 'multi',
       rainbow: false,
       colorSpeed: 0.35,
       intensity: 0.68,
@@ -82,60 +87,13 @@ export const MOOD_PRESETS: MoodPreset[] = [
     },
   },
   {
-    id: 'hutan',
-    name: 'Hutan Kabut',
-    subtitle: 'Hijau lumut & embun pagi',
-    swatch: ['#10b981', '#5eead4', '#3b82f6'],
-    settings: {
-      colors: ['#10b981', '#5eead4', '#3b82f6'],
-      rainbow: false,
-      colorSpeed: 0.3,
-      intensity: 0.65,
-      size: 1.85,
-      force: 0.62,
-      swirl: 10,
-      trail: 3.1,
-      momentum: 1.45,
-      shading: 0.35,
-      glow: 0.15,
-      quality: 'high',
-      clickSplash: true,
-      theme: 'dark',
-      paintMode: false,
-      symmetry: 'off',
-    },
-  },
-  {
-    id: 'prisma',
-    name: 'Spektrum Bebas',
-    subtitle: 'Aliran pelangi dinamis',
-    swatch: ['#f43f5e', '#22d3ee', '#facc15'],
-    settings: {
-      colors: ['#f43f5e', '#22d3ee', '#facc15'],
-      rainbow: true,
-      colorSpeed: 0.85,
-      intensity: 0.78,
-      size: 1.5,
-      force: 0.9,
-      swirl: 20,
-      trail: 2.3,
-      momentum: 1.1,
-      shading: 0.5,
-      glow: 0.25,
-      quality: 'high',
-      clickSplash: true,
-      theme: 'dark',
-      paintMode: false,
-      symmetry: 'off',
-    },
-  },
-  {
     id: 'kertas',
     name: 'Tinta Kertas',
     subtitle: 'Cat air di atas kertas cerah',
     swatch: ['#1d4ed8', '#0f766e', '#7c3aed'],
     settings: {
       colors: ['#1d4ed8', '#0f766e', '#7c3aed'],
+      colorMode: 'multi',
       rainbow: false,
       colorSpeed: 0.4,
       intensity: 0.85,

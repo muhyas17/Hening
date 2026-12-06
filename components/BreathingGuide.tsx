@@ -76,7 +76,7 @@ export default function BreathingGuide({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.25 }}
-            className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-20 select-none"
+            className="pointer-events-none fixed top-[max(1.25rem,calc(env(safe-area-inset-top)+0.5rem))] left-1/2 -translate-x-1/2 z-20 select-none"
           >
             <span
               className={`font-mono text-xs sm:text-sm tabular-nums tracking-wider ${

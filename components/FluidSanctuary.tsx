@@ -10,10 +10,12 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import SplashCursor, { type SplashCursorHandle } from '@/components/SplashCursor';
 import BreathingGuide from '@/components/BreathingGuide';
+import HeningLogo from '@/components/HeningLogo';
 import SanctuaryControls from '@/components/SanctuaryControls';
 import {
   MOOD_PRESETS,
   type BreathingPattern,
+  type ColorMode,
   type FluidSettings,
   type SessionDurationMinutes,
 } from '@/lib/fluid-presets';
@@ -139,16 +141,31 @@ export default function FluidSanctuary() {
         string,
       ];
       nextColors[index] = hex;
+      const nextMode: ColorMode =
+        prev.settings.colorMode === 'single' ? 'single' : 'multi';
       return {
         ...prev,
         activePresetId: 'custom',
         settings: {
           ...prev.settings,
+          colorMode: nextMode,
           rainbow: false,
           colors: nextColors,
         },
       };
     });
+  }, []);
+
+  const handleChangeColorMode = useCallback((mode: ColorMode) => {
+    updatePersistedSanctuaryState((prev) => ({
+      ...prev,
+      activePresetId: 'custom',
+      settings: {
+        ...prev.settings,
+        colorMode: mode,
+        rainbow: mode === 'rainbow',
+      },
+    }));
   }, []);
 
   const handleSaveCustomPalette = useCallback((name: string) => {
@@ -161,6 +178,7 @@ export default function FluidSanctuary() {
           id: newId,
           name,
           colors: [...prev.settings.colors] as [string, string, string],
+          colorMode: prev.settings.colorMode,
           theme: prev.settings.theme,
         },
         ...prev.savedPalettes,
@@ -169,12 +187,14 @@ export default function FluidSanctuary() {
   }, []);
 
   const handleSelectSavedPalette = useCallback((palette: SavedPalette) => {
+    const restoredMode: ColorMode = palette.colorMode ?? 'multi';
     updatePersistedSanctuaryState((prev) => ({
       ...prev,
       activePresetId: palette.id,
       settings: {
         ...prev.settings,
-        rainbow: false,
+        colorMode: restoredMode,
+        rainbow: restoredMode === 'rainbow',
         colors: [...palette.colors] as [string, string, string],
         theme: palette.theme,
       },
@@ -357,8 +377,10 @@ export default function FluidSanctuary() {
       {webglSupported ? (
         <SplashCursor
           ref={splashRef}
-          colors={settings.colors}
-          rainbow={settings.rainbow}
+          colors={
+            settings.colorMode === 'single' ? [settings.colors[0]] : settings.colors
+          }
+          rainbow={settings.colorMode === 'rainbow'}
           colorSpeed={settings.colorSpeed}
           intensity={settings.intensity}
           size={settings.size}
@@ -413,6 +435,12 @@ export default function FluidSanctuary() {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="pointer-events-none fixed inset-0 z-15 flex flex-col items-center justify-center px-6 text-center"
           >
+            <HeningLogo
+              isLight={isLight}
+              size="lg"
+              showWordmark={false}
+              className="mb-3 opacity-80"
+            />
             <h1
               className={`text-lg sm:text-xl font-medium tracking-wide ${
                 isLight ? 'text-stone-800/75' : 'text-white/75'
@@ -465,6 +493,7 @@ export default function FluidSanctuary() {
         onSelectPreset={handleSelectPreset}
         onUpdateSetting={handleUpdateSetting}
         onUpdateColor={handleUpdateColor}
+        onChangeColorMode={handleChangeColorMode}
         onSaveCustomPalette={handleSaveCustomPalette}
         onSelectSavedPalette={handleSelectSavedPalette}
         onDeleteSavedPalette={handleDeleteSavedPalette}
@@ -491,7 +520,7 @@ export default function FluidSanctuary() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.2 }}
-            className={`pointer-events-none fixed top-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] sm:top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border text-xs font-medium backdrop-blur-md whitespace-nowrap ${
+            className={`pointer-events-none fixed top-[max(3.5rem,calc(env(safe-area-inset-top)+2.75rem))] sm:top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl border text-xs font-medium backdrop-blur-md whitespace-nowrap ${
               isLight
                 ? 'bg-white/90 border-stone-900/10 text-stone-900 shadow-md'
                 : 'bg-[#0B0F17]/85 border-white/10 text-slate-100 shadow-lg'

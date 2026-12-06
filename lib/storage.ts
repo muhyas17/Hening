@@ -1,6 +1,7 @@
 import {
   MOOD_PRESETS,
   type BreathingPattern,
+  type ColorMode,
   type FluidSettings,
   type SessionDurationMinutes,
 } from '@/lib/fluid-presets';
@@ -12,6 +13,7 @@ export interface SavedPalette {
   id: string;
   name: string;
   colors: [string, string, string];
+  colorMode?: ColorMode;
   theme: 'dark' | 'light';
 }
 
@@ -44,6 +46,17 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
+function resolveColorMode(raw?: Partial<FluidSettings>): ColorMode {
+  if (
+    raw?.colorMode === 'single' ||
+    raw?.colorMode === 'multi' ||
+    raw?.colorMode === 'rainbow'
+  ) {
+    return raw.colorMode;
+  }
+  return raw?.rainbow ? 'rainbow' : 'multi';
+}
+
 function readFromStorage(): PersistedSanctuaryState {
   if (typeof window === 'undefined') return DEFAULT_PERSISTED_STATE;
   if (cachedSnapshot) return cachedSnapshot;
@@ -55,9 +68,12 @@ function readFromStorage(): PersistedSanctuaryState {
       return cachedSnapshot;
     }
     const parsed = JSON.parse(raw) as Partial<PersistedSanctuaryState>;
+    const resolvedMode = resolveColorMode(parsed.settings);
     const mergedSettings: FluidSettings = {
       ...DEFAULT_PERSISTED_STATE.settings,
       ...(parsed.settings ?? {}),
+      colorMode: resolvedMode,
+      rainbow: resolvedMode === 'rainbow',
       colors:
         Array.isArray(parsed.settings?.colors) && parsed.settings.colors.length === 3
           ? [
