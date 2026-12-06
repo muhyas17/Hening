@@ -1,11 +1,28 @@
-<div align="center">
+# Hening — Ruang Fluida Penenang Stres
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Aplikasi web interaktif berbasis simulasi fluida **WebGL2 (Navier-Stokes)** yang dirancang untuk membantu meredakan stres dan menenangkan pikiran di desktop maupun perangkat mobile.
 
-  <h1>Built with AI Studio</h2>
+## Fitur Utama
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Simulasi Fluida WebGL2 Halus**: Mendukung layar 60Hz–120Hz, tema gelap (`#07090E`) dan kertas terang (`#F4F2ED`), serta kontrol sentuhan bebas *scroll* (`touch-action: none`).
+- **3 Warna Kustom & Favorit Lokal**: Pilih preset bawaan (*Aurora Tenang*, *Senja Hangat*, *Hutan Kabut*, *Spektrum Bebas*, *Tinta Kertas*) atau racik 3 warna bebas dan simpan ke daftar favorit perangkat.
+- **Efek Simetri & Mode Lukis**: Gambar dengan simetri Cermin 2×, Kuadran 4×, atau Mandala 8×, serta aktifkan **Mode Lukis** agar sapuan warna bertahan lama.
+- **Pengalaman Mobile Layar Penuh**: Tampilan kanvas layar penuh murni di ponsel—ketuk dua kali untuk membuka panel kontrol, disertai getaran haptik halus.
+- **Suara Alam Generatif (Web Audio API)**: Hujan Lembut, Ombak Tenang, Nada Meditasi, Api Unggun, dan Angin Sepoi dengan dentang percikan interaktif.
+- **Panduan Napas & Timer Sesi Tenang**: Latihan pernapasan (*5-5*, *Box 4-4-4-4*, *4-7-8*) dan pengatur waktu sesi (3, 5, 10 menit) dengan penyimpanan pengaturan otomatis di peramban.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Menjalankan Secara Lokal
 
-</div>
+```bash
+npm install
+npm run dev
+```
+
+Buka [http://localhost:3000](http://localhost:3000) di peramban.
+
+## Build Produksi
+
+```bash
+npm run build
+npm run start
+```
